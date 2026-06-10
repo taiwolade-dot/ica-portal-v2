@@ -1,0 +1,169 @@
+// ═══════════════════════════════════════════════════════════
+//  firestore.rules  — Production Security Rules v2
+//  Paste into Firebase Console → Firestore → Rules → Publish
+// ═══════════════════════════════════════════════════════════
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() { return request.auth != null; }
+    function isOwner(uid) { return isAuth() && request.auth.uid == uid; }
+    function isAdmin() {
+      return isAuth() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isCoordinator() {
+      return isAuth() && (isAdmin() ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+          in ['coordinator','admin','super_admin']);
+    }
+    function isActiveUser() {
+      return isAuth() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+    function validStr(field, minLen, maxLen) {
+      return field is string && field.size() >= minLen && field.size() <= maxLen;
+    }
+
+    // USERS
+    match /users/{uid} {
+      allow read:   if isAuth();
+      allow create: if isOwner(uid)
+        && validStr(request.resource.data.name, 2, 100)
+        && request.resource.data.role == 'member'
+        && request.resource.data.status == 'pending';
+      allow update: if (isOwner(uid)
+        && !('role'   in request.resource.data.diff(resource.data).affectedKeys())
+        && !('status' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('score'  in request.resource.data.diff(resource.data).affectedKeys()))
+        || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ADMINS
+    match /admins/{uid} {
+      allow read:  if isAuth();
+      allow write: if isAdmin();
+    }
+
+    // RESOURCES
+    match /resources/{resourceId} {
+      allow read: if resource.data.status == 'approved' || isActiveUser();
+      allow create: if isActiveUser()
+        && validStr(request.resource.data.title, 3, 200)
+        && validStr(request.resource.data.description, 20, 2000)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.creatorId == request.auth.uid;
+      allow update: if (isActiveUser()
+        && resource.data.creatorId == request.auth.uid
+        && resource.data.status == 'pending'
+        && !('status' in request.resource.data.diff(resource.data).affectedKeys()))
+        || isCoordinator();
+      allow delete: if isAdmin();
+    }
+
+    // EVENTS
+    match /events/{eventId} {
+      allow read:   if true;
+      allow create: if isCoordinator();
+      allow update: if isCoordinator();
+      allow delete: if isAdmin();
+    }
+
+    // REGISTRATIONS
+    match /registrations/{regId} {
+      allow read:   if isAuth() && (resource.data.userId == request.auth.uid || isCoordinator());
+      allow create: if isActiveUser() && request.resource.data.userId == request.auth.uid;
+      allow update: if isCoordinator();
+      allow delete: if isAdmin();
+    }
+
+    // COURSES
+    match /courses/{courseId} {
+      allow read:   if true;
+      allow write:  if isCoordinator();
+    }
+
+    // ENROLLMENTS
+    match /enrollments/{enrollId} {
+      allow read:   if isOwner(resource.data.userId) || isCoordinator();
+      allow create: if isActiveUser() && request.resource.data.userId == request.auth.uid;
+      allow update: if isCoordinator();
+      allow delete: if isAdmin();
+    }
+
+    // CHURCHES
+    match /churches/{churchId} {
+      allow read:   if true;
+      allow create: if isAuth();
+      allow update: if isAdmin() || (isAuth() && resource.data.adminId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // MINISTRIES
+    match /ministries/{ministryId} {
+      allow read:   if true;
+      allow create: if isAuth();
+      allow update: if isAdmin() || (isAuth() && resource.data.leaderId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // PAYMENTS
+    match /payments/{paymentId} {
+      allow read:   if isOwner(resource.data.userId) || isAdmin();
+      allow create: if isActiveUser() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // DONATIONS
+    match /donations/{donationId} {
+      allow read:   if isAdmin() || (isAuth() && resource.data.donorId == request.auth.uid);
+      allow create: if true;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // NOTIFICATIONS
+    match /notifications/{notifId} {
+      allow read:   if isAuth() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all');
+      allow create: if isAdmin();
+      allow update: if isAuth() && resource.data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // ANNOUNCEMENTS
+    match /announcements/{annoId} {
+      allow read:   if true;
+      allow write:  if isAdmin();
+    }
+
+    // ACTIVITY LOGS
+    match /activityLogs/{logId} {
+      allow read:   if isAdmin();
+      allow create: if isAuth();
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // LIKES
+    match /likes/{likeId} {
+      allow read:   if true;
+      allow create: if isActiveUser();
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+
+    // COMMENTS
+    match /comments/{commentId} {
+      allow read:   if true;
+      allow create: if isActiveUser() && validStr(request.resource.data.body, 1, 1000);
+      allow update: if isAuth() && resource.data.authorId == request.auth.uid;
+      allow delete: if isAdmin() || (isAuth() && resource.data.authorId == request.auth.uid);
+    }
+
+    // DEFAULT DENY
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

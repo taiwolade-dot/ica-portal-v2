@@ -1,0 +1,87 @@
+// ═══════════════════════════════════════════════════════════
+//  storage.rules  — Production Storage Security Rules v2
+//  Paste into Firebase Console → Storage → Rules → Publish
+// ═══════════════════════════════════════════════════════════
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper: check authenticated
+    function isAuth() { return request.auth != null; }
+
+    // Helper: file size limit in MB
+    function underMB(n) { return request.resource.size < n * 1024 * 1024; }
+
+    // Helper: allowed image types
+    function isImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    // Helper: allowed document types
+    function isDocument() {
+      return request.resource.contentType.matches('application/(pdf|msword|vnd.openxmlformats.*)');
+    }
+
+    // Helper: allowed video types
+    function isVideo() {
+      return request.resource.contentType.matches('video/(mp4|quicktime|webm)');
+    }
+
+    // Helper: allowed audio types
+    function isAudio() {
+      return request.resource.contentType.matches('audio/(mpeg|wav|ogg|mp4)');
+    }
+
+    // ── PROFILE PHOTOS /profiles/{uid}/ ──────────────────────
+    match /profiles/{uid}/{allPaths=**} {
+      allow read:   if true;  // public profile photos
+      allow write:  if isAuth()
+        && request.auth.uid == uid
+        && isImage()
+        && underMB(5);
+    }
+
+    // ── RESOURCE FILES /resources/{uid}/ ─────────────────────
+    match /resources/{uid}/{allPaths=**} {
+      allow read:   if true;
+      allow write:  if isAuth()
+        && request.auth.uid == uid
+        && (isImage() && underMB(5))
+           || (isDocument() && underMB(20))
+           || (isVideo() && underMB(200))
+           || (isAudio() && underMB(50));
+    }
+
+    // ── EVENT FLYERS /events/{uid}/ ───────────────────────────
+    match /events/{uid}/{allPaths=**} {
+      allow read:   if true;
+      allow write:  if isAuth()
+        && request.auth.uid == uid
+        && isImage()
+        && underMB(5);
+    }
+
+    // ── CHURCH LOGOS /churches/{churchId}/ ───────────────────
+    match /churches/{churchId}/{allPaths=**} {
+      allow read:   if true;
+      allow write:  if isAuth()
+        && isImage()
+        && underMB(5);
+    }
+
+    // ── COVER PHOTOS /covers/{uid}/ ───────────────────────────
+    match /covers/{uid}/{allPaths=**} {
+      allow read:   if true;
+      allow write:  if isAuth()
+        && request.auth.uid == uid
+        && isImage()
+        && underMB(5);
+    }
+
+    // ── DEFAULT DENY ──────────────────────────────────────────
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

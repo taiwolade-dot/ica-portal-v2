@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B2E59" />
+  <meta name="description" content="InChristAlone Digital AI Club — Faith. Innovation. Impact. Empowering Christians with AI and digital skills." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ICA Portal" />
+
+  <title>InChristAlone Digital AI Club</title>
+
+  <!-- Preload fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Montserrat:wght@400;600;700;800&display=swap" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     APP ROOT — all screens render here
+═══════════════════════════════════════════════════════════ -->
+<div id="app"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL OVERLAY — shared across all screens
+═══════════════════════════════════════════════════════════ -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal-sheet" id="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title"></div>
+      <button class="modal-close" id="modal-close-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SCREEN TEMPLATES
+     Each <template> is cloned by app.js when that screen loads.
+     Nothing here is visible until cloned into #app.
+═══════════════════════════════════════════════════════════ -->
+
+<!-- ── LOADING SCREEN ──────────────────────────────────────── -->
+<template id="tpl-loading">
+  <div class="loading-screen">
+    <div class="loading-cross">✝</div>
+    <div class="loading-name">InChristAlone</div>
+    <div class="loading-sub">DIGITAL AI CLUB</div>
+    <div class="loading-dots">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</template>
+
+<!-- ── MEMBER PORTAL SHELL ─────────────────────────────────── -->
+<template id="tpl-member">
+  <div class="portal-screen" id="screen-member">
+
+    <!-- Top Header -->
+    <header class="portal-header" role="banner">
+      <div class="logo-wrap">
+        <div class="logo-cross" aria-hidden="true">✝</div>
+        <div>
+          <div class="logo-name">InChristAlone</div>
+          <div class="logo-sub">DIGITAL AI CLUB</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="hdr-btn gold" id="member-ai-hdr-btn" aria-label="Open AI Assistant">🤖 AI</button>
+        <button class="notif-btn" id="member-notif-btn" aria-label="Notifications">
+          🔔
+          <span class="notif-dot" aria-hidden="true"></span>
+        </button>
+        <div class="avatar av-sm" id="member-avatar-hdr" aria-label="Your profile"></div>
+      </div>
+    </header>
+
+    <!-- Tagline strip -->
+    <div class="tagline-strip" aria-hidden="true">FAITH · INNOVATION · IMPACT</div>
+
+    <!-- Page Title -->
+    <div class="page-title-bar" id="member-page-title" aria-live="polite">🏠 Home</div>
+
+    <!-- Scrollable Content -->
+    <main class="portal-content" id="member-content" role="main"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" id="member-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-view="home"      aria-label="Home">
+        <div class="nav-icon" aria-hidden="true">🏠</div>
+        <div class="nav-label">HOME</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="resources"        aria-label="Resources">
+        <div class="nav-icon" aria-hidden="true">📁</div>
+        <div class="nav-label">RESOURCES</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="events"           aria-label="Events">
+        <div class="nav-icon" aria-hidden="true">📅</div>
+        <div class="nav-label">EVENTS</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="academy"          aria-label="Academy">
+        <div class="nav-icon" aria-hidden="true">🎓</div>
+        <div class="nav-label">ACADEMY</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="more"             aria-label="More options">
+        <div class="nav-icon" aria-hidden="true">⋯</div>
+        <div class="nav-label">MORE</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+    </nav>
+
+  </div>
+</template>
+
+<!-- ── ADMIN DASHBOARD SHELL ───────────────────────────────── -->
+<template id="tpl-admin">
+  <div class="portal-screen" id="screen-admin">
+
+    <!-- Top Header -->
+    <header class="portal-header admin-header" role="banner">
+      <div class="logo-wrap">
+        <div class="logo-cross" aria-hidden="true">✝</div>
+        <div>
+          <div class="logo-name">Admin Panel</div>
+          <div class="logo-sub">INCHRISTALONE DIGITAL AI CLUB</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="pending-badge hidden" id="admin-pending-badge" aria-label="Pending items"></div>
+        <div class="avatar av-sm" style="background:linear-gradient(135deg,#8B0000,#C69214);" aria-label="Admin">AD</div>
+      </div>
+    </header>
+
+    <!-- Admin mode strip -->
+    <div class="admin-strip" role="status" aria-live="polite">🔒 ADMIN MODE · RESTRICTED ACCESS</div>
+
+    <!-- Page Title -->
+    <div class="page-title-bar" id="admin-page-title" aria-live="polite">📊 Overview</div>
+
+    <!-- Scrollable Content -->
+    <main class="portal-content" id="admin-content" role="main"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav admin" id="admin-nav" aria-label="Admin navigation">
+      <button class="nav-btn active" data-view="overview"  aria-label="Overview">
+        <div class="nav-icon" aria-hidden="true">📊</div>
+        <div class="nav-label">OVERVIEW</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="members"          aria-label="Members">
+        <div class="nav-icon" aria-hidden="true">👥</div>
+        <div class="nav-label">MEMBERS</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="resources"        aria-label="Resources">
+        <div class="nav-icon" aria-hidden="true">📁</div>
+        <div class="nav-label">RESOURCES</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="events"           aria-label="Events">
+        <div class="nav-icon" aria-hidden="true">📅</div>
+        <div class="nav-label">EVENTS</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+      <button class="nav-btn" data-view="settings"         aria-label="Settings">
+        <div class="nav-icon" aria-hidden="true">⚙️</div>
+        <div class="nav-label">SETTINGS</div>
+        <div class="nav-bar" aria-hidden="true"></div>
+      </button>
+    </nav>
+
+  </div>
+</template>
+
+<!-- ══════════════════════════════════════════════════════════
+     APP SCRIPTS — ES6 modules, no build tools needed
+═══════════════════════════════════════════════════════════ -->
+<script type="module" src="js/app.js"></script>
+
+</body>
+</html>
